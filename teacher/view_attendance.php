@@ -47,8 +47,8 @@ if ($selected_subject_id > 0) {
     $current_subject = $stmt->fetch();
 
     // Query Conditions
-    $where = ["a.subject_id = :subj", "a.teacher_id = :teach"];
-    $params = [':subj' => $selected_subject_id, ':teach' => $teacher_id];
+    $where = ["a.subject_id = :subj"];
+    $params = [':subj' => $selected_subject_id];
 
     if (!empty($from_date)) {
         $where[] = "a.attendance_date >= :from_date";

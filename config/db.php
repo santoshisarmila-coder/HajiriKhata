@@ -44,11 +44,17 @@ if (!defined('ATTENDANCE_THRESHOLD')) {
     define('ATTENDANCE_THRESHOLD', 75.0); // 75% minimum required attendance
 }
 // Database Credentials
-define('DB_HOST', '127.0.0.1');
-define('DB_PORT', '3306');
-define('DB_NAME', 'attendance_db');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+$db_host = getenv('DB_HOST');
+$db_port = getenv('DB_PORT');
+$db_name = getenv('DB_NAME');
+$db_user = getenv('DB_USER');
+$db_pass = getenv('DB_PASS');
+
+define('DB_HOST', $db_host !== false && $db_host !== '' ? $db_host : '127.0.0.1');
+define('DB_PORT', $db_port !== false && $db_port !== '' ? $db_port : '3306');
+define('DB_NAME', $db_name !== false && $db_name !== '' ? $db_name : 'attendance_db');
+define('DB_USER', $db_user !== false && $db_user !== '' ? $db_user : 'root');
+define('DB_PASS', $db_pass !== false ? $db_pass : '');
 define('DB_CHARSET', 'utf8mb4');
 
 /**

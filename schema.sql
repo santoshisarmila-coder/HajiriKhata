@@ -7,6 +7,8 @@ USE `attendance_db`;
 -- Drop existing tables in reverse dependency order if resetting
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `attendance_change_requests`;
+DROP TABLE IF EXISTS `exam_results`;
+DROP TABLE IF EXISTS `exams`;
 DROP TABLE IF EXISTS `attendance`;
 DROP TABLE IF EXISTS `logbook_entries`;
 DROP TABLE IF EXISTS `annual_work_plans`;
@@ -87,7 +89,33 @@ CREATE TABLE `subject_teacher` (
     FOREIGN KEY (`teacher_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 7. Attendance Records Table
+-- 7. Exams and Student Results
+CREATE TABLE `exams` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `subject_id` INT NOT NULL,
+    `exam_name` VARCHAR(100) NOT NULL,
+    `exam_date` DATE NOT NULL,
+    `max_marks` DECIMAL(8,2) NOT NULL,
+    `uploaded_by` INT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `unique_exam_subject_date` (`subject_id`, `exam_name`, `exam_date`),
+    FOREIGN KEY (`subject_id`) REFERENCES `subjects`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`uploaded_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `exam_results` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `exam_id` INT NOT NULL,
+    `student_id` INT NOT NULL,
+    `marks_obtained` DECIMAL(8,2) NOT NULL,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `unique_exam_student_result` (`exam_id`, `student_id`),
+    FOREIGN KEY (`exam_id`) REFERENCES `exams`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`student_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 8. Attendance Records Table
 CREATE TABLE `attendance` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `student_id` INT NOT NULL,
@@ -108,7 +136,7 @@ CREATE TABLE `attendance` (
     FOREIGN KEY (`teacher_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 8. Attendance Change Requests
+-- 9. Attendance Change Requests
 CREATE TABLE `attendance_change_requests` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `teacher_id` INT NOT NULL,
@@ -129,7 +157,7 @@ CREATE TABLE `attendance_change_requests` (
     FOREIGN KEY (`reviewed_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 9. Annual Work Plans
+-- 10. Annual Work Plans
 CREATE TABLE `annual_work_plans` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `teacher_id` INT NOT NULL,
@@ -145,7 +173,7 @@ CREATE TABLE `annual_work_plans` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 10. Logbook Entries
+-- 11. Logbook Entries
 CREATE TABLE `logbook_entries` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `plan_id` INT NOT NULL,

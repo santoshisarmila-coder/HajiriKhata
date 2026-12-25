@@ -78,6 +78,57 @@ try {
     $late_count    = (int)($stats['late_count'] ?? 0);
     $pct_filtered  = $total_marked > 0 ? round((($present_count + $late_count) / $total_marked) * 100, 1) : 0;
 
+    $semester_subject_conditions = ['s.semester_id = sem.id'];
+    $semester_attendance_conditions = ['a.subject_id = s.id'];
+    $semester_params = [];
+
+    if ($subject_id > 0) {
+        $semester_subject_conditions[] = 's.id = :semester_subject_id';
+        $semester_params[':semester_subject_id'] = $subject_id;
+    }
+    if ($department_id > 0) {
+        $semester_subject_conditions[] = 's.department_id = :semester_department_id';
+        $semester_params[':semester_department_id'] = $department_id;
+    }
+    if ($student_id > 0) {
+        $semester_attendance_conditions[] = 'a.student_id = :semester_student_id';
+        $semester_params[':semester_student_id'] = $student_id;
+    }
+    if ($status !== '') {
+        $semester_attendance_conditions[] = 'a.status = :semester_status';
+        $semester_params[':semester_status'] = $status;
+    }
+    if ($from_date !== '') {
+        $semester_attendance_conditions[] = 'a.attendance_date >= :semester_from_date';
+        $semester_params[':semester_from_date'] = $from_date;
+    }
+    if ($to_date !== '') {
+        $semester_attendance_conditions[] = 'a.attendance_date <= :semester_to_date';
+        $semester_params[':semester_to_date'] = $to_date;
+    }
+
+    $semester_summary_query = "
+        SELECT
+            sem.id AS semester_id,
+            sem.name AS semester_name,
+            sem.code AS semester_code,
+            COUNT(DISTINCT s.id) AS subject_count,
+            COUNT(DISTINCT a.student_id) AS student_count,
+            COUNT(DISTINCT a.subject_id, a.attendance_date, a.time_slot) AS session_count,
+            COUNT(a.id) AS total_marked,
+            SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) AS present_count,
+            SUM(CASE WHEN a.status = 'Late' THEN 1 ELSE 0 END) AS late_count,
+            SUM(CASE WHEN a.status = 'Absent' THEN 1 ELSE 0 END) AS absent_count
+        FROM semesters sem
+        LEFT JOIN subjects s ON " . implode(' AND ', $semester_subject_conditions) . "
+        LEFT JOIN attendance a ON " . implode(' AND ', $semester_attendance_conditions) . "
+        GROUP BY sem.id, sem.name, sem.code
+        ORDER BY CAST(SUBSTRING_INDEX(sem.code, '-', -1) AS UNSIGNED) ASC, sem.name ASC
+    ";
+    $stmt = $pdo->prepare($semester_summary_query);
+    $stmt->execute($semester_params);
+    $semester_summaries = $stmt->fetchAll();
+
     // 2. Fetch Student-Wise Aggregate Summary for this Filter
     $student_summary_query = "
         SELECT 
@@ -125,9 +176,25 @@ try {
 } catch (PDOException $e) {
     set_flash("Query error generating reports: " . $e->getMessage(), "danger");
     $total_marked = $present_count = $absent_count = $late_count = $pct_filtered = 0;
+    $semester_summaries = [];
     $student_summaries = [];
     $attendance_logs = [];
 }
+
+$semester_chart_data = [];
+foreach ($semester_summaries as $semester) {
+    $marked = (int)$semester['total_marked'];
+    $present = (int)$semester['present_count'];
+    $late = (int)$semester['late_count'];
+    $semester_chart_data[] = [
+        'label' => $semester['semester_name'] . ' (' . $semester['semester_code'] . ')',
+        'rate' => $marked > 0 ? round((($present + $late) / $marked) * 100, 1) : null,
+    ];
+}
+$semester_chart_data_json = json_encode(
+    $semester_chart_data,
+    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+);
 
 // Build Export query string
 $export_qs = http_build_query([
@@ -255,6 +322,77 @@ require_once __DIR__ . '/../includes/header.php';
             <div class="card p-3 bg-danger-subtle border-0 shadow-sm text-center">
                 <span class="text-danger small fw-semibold">Absent</span>
                 <h4 class="fw-bold my-1 text-danger"><?= $absent_count ?></h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Semester-wise Attendance Analytics -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-slate-800">
+                <i class="bi bi-calendar3 text-primary me-2"></i>Semester-wise Attendance Analytics
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted">Based on subject semester and current filters</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-semester-chart-toggle aria-controls="adminSemesterChart" aria-expanded="false">
+                    Show graph
+                </button>
+            </div>
+        </div>
+        <div id="adminSemesterChart" class="card-body border-bottom" data-semester-chart-container hidden>
+            <div style="height: 320px;">
+                <canvas data-semester-chart data-chart-rows="<?= e($semester_chart_data_json ?: '[]') ?>" aria-label="Semester attendance comparison chart"></canvas>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Semester</th>
+                            <th>Subjects</th>
+                            <th>Students</th>
+                            <th>Sessions</th>
+                            <th>Total Logs</th>
+                            <th>Present</th>
+                            <th>Late</th>
+                            <th>Absent</th>
+                            <th>Attendance Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($semester_summaries)): ?>
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">No semester attendance data matches the selected filters.</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($semester_summaries as $semester): ?>
+                                <?php
+                                    $semester_total = (int)$semester['total_marked'];
+                                    $semester_present = (int)$semester['present_count'];
+                                    $semester_late = (int)$semester['late_count'];
+                                    $semester_rate = $semester_total > 0
+                                        ? round((($semester_present + $semester_late) / $semester_total) * 100, 1)
+                                        : 0;
+                                ?>
+                                <tr>
+                                    <td>
+                                        <strong><?= e($semester['semester_name']) ?></strong>
+                                        <span class="badge bg-light text-dark border ms-1"><?= e($semester['semester_code']) ?></span>
+                                    </td>
+                                    <td><?= (int)$semester['subject_count'] ?></td>
+                                    <td><?= (int)$semester['student_count'] ?></td>
+                                    <td><?= (int)$semester['session_count'] ?></td>
+                                    <td><?= $semester_total ?></td>
+                                    <td><span class="text-success fw-semibold"><?= $semester_present ?></span></td>
+                                    <td><span class="text-warning fw-semibold"><?= $semester_late ?></span></td>
+                                    <td><span class="text-danger fw-semibold"><?= (int)$semester['absent_count'] ?></span></td>
+                                    <td><?= get_percentage_badge($semester_rate) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>

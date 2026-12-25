@@ -65,7 +65,7 @@ try {
         JOIN subjects s ON a.subject_id = s.id
         WHERE {$where_clause}
         GROUP BY a.attendance_date, a.time_slot, s.id, s.subject_code, s.subject_name
-        ORDER BY a.attendance_date DESC, a.created_at DESC
+        ORDER BY a.attendance_date DESC, MAX(a.created_at) DESC
     ");
     $stmt->execute($params);
     $sessions = $stmt->fetchAll();

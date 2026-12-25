@@ -124,6 +124,11 @@ $page_title = $page_title ?? 'Dashboard';
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a href="<?= BASE_URL ?>exam_results.php" class="nav-link <?= $current_page === 'exam_results.php' ? 'active' : '' ?>">
+                        <i class="bi bi-award"></i> Exam Results
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a href="<?= BASE_URL ?>admin/attendance_changes.php" class="nav-link <?= $current_page === 'attendance_changes.php' ? 'active' : '' ?>">
                         <i class="bi bi-clipboard2-check"></i> Attendance Change Requests
                     </a>
@@ -152,6 +157,16 @@ $page_title = $page_title ?? 'Dashboard';
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a href="<?= BASE_URL ?>teacher/semester_report.php" class="nav-link <?= $current_page === 'semester_report.php' ? 'active' : '' ?>">
+                        <i class="bi bi-calendar3"></i> Semester Analytics
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= BASE_URL ?>exam_results.php" class="nav-link <?= $current_page === 'exam_results.php' ? 'active' : '' ?>">
+                        <i class="bi bi-award"></i> Exam Results
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a href="<?= BASE_URL ?>work_plans.php" class="nav-link <?= $current_page === 'work_plans.php' ? 'active' : '' ?>">
                         <i class="bi bi-journal-check"></i> Logbook
                     </a>
@@ -167,6 +182,11 @@ $page_title = $page_title ?? 'Dashboard';
                 <li class="nav-item">
                     <a href="<?= BASE_URL ?>student/history.php" class="nav-link <?= $current_page === 'history.php' ? 'active' : '' ?>">
                         <i class="bi bi-clock-history"></i> Attendance History
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= BASE_URL ?>exam_results.php" class="nav-link <?= $current_page === 'exam_results.php' ? 'active' : '' ?>">
+                        <i class="bi bi-award"></i> Exam Results
                     </a>
                 </li>
                 <li class="nav-item">

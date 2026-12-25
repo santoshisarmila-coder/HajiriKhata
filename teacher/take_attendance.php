@@ -396,17 +396,17 @@ require_once __DIR__ . '/../includes/header.php';
                         </span>
                     </div>
 
-                    <?php if ($form_is_editable && !empty($enrolled_students)): ?>
+                    <?php if (!empty($enrolled_students)): ?>
                         <!-- Quick Mark Actions -->
                         <div class="d-flex flex-wrap gap-2 align-items-center">
                             <span class="small text-muted fw-semibold me-1">Quick Actions:</span>
-                            <button type="button" id="markAllPresent" class="btn btn-sm btn-outline-success">
+                            <button type="button" id="markAllPresent" class="btn btn-sm btn-outline-success" <?= !$form_is_editable ? 'disabled' : '' ?>>
                                 <i class="bi bi-check-all me-1"></i> Mark All Present
                             </button>
-                            <button type="button" id="markAllLate" class="btn btn-sm btn-outline-warning">
+                            <button type="button" id="markAllLate" class="btn btn-sm btn-outline-warning" <?= !$form_is_editable ? 'disabled' : '' ?>>
                                 <i class="bi bi-clock-history me-1"></i> Mark All Late
                             </button>
-                            <button type="button" id="markAllAbsent" class="btn btn-sm btn-outline-danger">
+                            <button type="button" id="markAllAbsent" class="btn btn-sm btn-outline-danger" <?= !$form_is_editable ? 'disabled' : '' ?>>
                                 <i class="bi bi-x-circle me-1"></i> Mark All Absent
                             </button>
                         </div>
